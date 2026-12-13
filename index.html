@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E0E10">
+  <title>Stratagem Hero</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="click-sounds.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-button" id="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false">
+      <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+    <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Переключить тему">
+      <span aria-hidden="true">☼</span>
+    </button>
+  </header>
+
+  <aside class="sidebar" id="sidebar" aria-label="Список стратагем" aria-hidden="true">
+    <div class="menu-pinned">
+      <div class="sidebar-heading">
+        <h2>Стратагемы</h2>
+        <button class="icon-button close-menu" id="menu-close" type="button" aria-label="Закрыть меню">×</button>
+      </div>
+      <div class="mode-switch" aria-label="Режим тренировки">
+        <button type="button" data-mode="free" aria-pressed="false">Свободный режим</button>
+        <button type="button" data-mode="random" aria-pressed="false">Случайный режим</button>
+        <button type="button" data-mode="random-combo" aria-pressed="false">Случайные комбинации (3–12)</button>
+      </div>
+      <label class="stratagem-search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"></circle>
+          <path d="m16 16 5 5"></path>
+        </svg>
+        <input id="stratagem-search" type="search" aria-label="Поиск стратагем" placeholder="Поиск стратагем">
+      </label>
+    </div>
+    <nav id="stratagem-list"></nav>
+  </aside>
+  <button class="backdrop" id="backdrop" type="button" aria-label="Закрыть меню" tabindex="-1"></button>
+
+  <main class="main-content">
+    <section class="trainer" aria-live="polite">
+      <p class="category-label" id="category-label"></p>
+      <h1 id="stratagem-name"></h1>
+      <div class="sequence" id="sequence" aria-label="Комбинация"></div>
+      <p class="hint" id="hint">Вводите комбинацию клавишами WASD или стрелками</p>
+    </section>
+
+    <section class="direction-pad" aria-label="Виртуальная клавиатура WASD">
+      <button type="button" data-direction="up" aria-label="Вверх, W">W</button>
+      <div class="horizontal-pad">
+        <button type="button" data-direction="left" aria-label="Влево, A">A</button>
+        <button type="button" data-direction="down" aria-label="Вниз, S">S</button>
+        <button type="button" data-direction="right" aria-label="Вправо, D">D</button>
+      </div>
+    </section>
+  </main>
+  <div class="volume-control" id="volume-control">
+    <div class="volume-popover" id="volume-popover" hidden>
+      <label for="volume-slider">Громкость</label>
+      <input class="volume-slider" id="volume-slider" type="range" min="0" max="100" step="1" value="50" aria-label="Громкость звуков">
+      <output id="volume-value" for="volume-slider">50%</output>
+    </div>
+    <button class="volume-button" id="volume-button" type="button" aria-label="Громкость 50%" aria-expanded="false" aria-controls="volume-popover">
+      <svg class="volume-icon" viewBox="0 0 36 32" aria-hidden="true">
+        <path class="volume-speaker" d="M3 12v8h5l7 5V7l-7 5H3z"></path>
+        <path data-volume-wave="1" d="M19 13c1.4 1.4 1.4 3.6 0 5"></path>
+        <path data-volume-wave="2" transform="translate(1 0)" d="M21 10c3 2.8 3 7.2 0 10"></path>
+        <path data-volume-wave="3" transform="translate(2 0)" d="M23 7c4.8 4.2 4.8 11.8 0 16" style="display:none"></path>
+        <path data-volume-wave="4" transform="translate(3 0)" d="M25 4c6.5 6 6.5 18 0 24" style="display:none"></path>
+        <path class="volume-mute-mark" d="m20 12 8 8m0-8-8 8" style="display:none"></path>
+      </svg>
+    </button>
+  </div>
+  <button class="control-toggle" id="control-toggle" type="button" aria-pressed="false" hidden>Кнопки</button>
+  <svg class="mouse-swipe-indicator" id="mouse-swipe-indicator" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <line id="mouse-swipe-line" x1="0" y1="0" x2="0" y2="0"></line>
+  </svg>
+</body>
+</html>
