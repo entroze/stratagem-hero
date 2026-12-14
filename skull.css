@@ -1,0 +1,29 @@
+:root {
+  --skull-mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Cpath%20fill=%22%23fff%22%20fill-rule=%22evenodd%22%20d=%22M50%200%20L91%2013%20L88.5%2052%20L100%2064%20L84.5%2083%20L73%2079%20L68%2095%20L50%20100%20L32%2095%20L27%2079%20L16%2083%20L0%2064%20L12%2052%20L9%2013%20Z%20M28.5%2047.8%20A10.7%2010.7%200%201%200%2028.5%2069.2%20A10.7%2010.7%200%201%200%2028.5%2047.8%20Z%20M71.5%2047.8%20A10.7%2010.7%200%201%200%2071.5%2069.2%20A10.7%2010.7%200%201%200%2071.5%2047.8%20Z%20M50%2068%20L43%2078%20L47%2081%20L50%2077.5%20L53%2081%20L57%2078%20Z%22/%3E%3C/svg%3E");
+}
+
+.main-content::before {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: min(82vw, 62vh, 520px);
+  aspect-ratio: 1;
+  content: "";
+  transform: translate(-50%, -50%);
+  background-color: #a1a1aa;
+  -webkit-mask-image: var(--skull-mask);
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-image: var(--skull-mask);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.light-theme .main-content::before {
+  background-color: #71717a;
+}

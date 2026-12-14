@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+def webAssetsDir = layout.buildDirectory.dir('generated/webAssets')
+
+tasks.register('copyWebAssets', Sync) {
+    from(rootProject.file('../index.html'))
+    from(rootProject.file('../style.css'))
+    from(rootProject.file('../skull.css'))
+    from(rootProject.file('../app.js'))
+    from(rootProject.file('../data.js'))
+    from(rootProject.file('../stratagem-images.js'))
+    from(rootProject.file('../click-sounds.js'))
+    from(rootProject.file('../image')) {
+        into 'image'
+    }
+    into(webAssetsDir)
+}
+
+android {
+    namespace 'com.stratagemhero.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.stratagemhero.app'
+        minSdk 33
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir(webAssetsDir)
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('copyWebAssets')
+}

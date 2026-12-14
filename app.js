@@ -4,15 +4,22 @@ const keyDirections = {
   ArrowLeft: "left", a: "left", ф: "left",
   ArrowRight: "right", d: "right", в: "right"
 };
+const stratagemImageFiles = window.STRATAGEM_IMAGE_FILES;
 const flatStratagems = STRATAGEM_SECTIONS.flatMap((section, sectionIndex) =>
-  section.stratagems.map((stratagem, stratagemIndex) => ({
-    ...stratagem,
-    sectionName: section.name,
-    sectionIndex,
-    stratagemIndex
-  }))
+  section.stratagems.map((stratagem, stratagemIndex) => {
+    const imageFile = stratagemImageFiles[stratagem.name];
+    if (!imageFile) throw new Error(`Не задано изображение для стратагемы: ${stratagem.name}`);
+    return {
+      ...stratagem,
+      imagePath: `image/${imageFile}`,
+      sectionName: section.name,
+      sectionIndex,
+      stratagemIndex
+    };
+  })
 );
 const directions = ["up", "down", "left", "right"];
+const RANDOM_STRATAGEM_COOLDOWN = 25;
 let volumePercent = 50;
 const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
 const clickAudioContext = AudioContextConstructor ? new AudioContextConstructor() : null;
@@ -48,6 +55,11 @@ const clickSoundsStarting = new Set();
 const nameElement = document.querySelector("#stratagem-name");
 const categoryElement = document.querySelector("#category-label");
 const sequenceElement = document.querySelector("#sequence");
+const stratagemImageElement = document.querySelector("#stratagem-image");
+const freeResultElement = document.querySelector("#free-result");
+const freeResultImageElement = document.querySelector("#free-result-image");
+const freeResultNameElement = document.querySelector("#free-result-name");
+const freeResultSequenceElement = document.querySelector("#free-result-sequence");
 const hintElement = document.querySelector("#hint");
 const sidebar = document.querySelector("#sidebar");
 const searchInput = document.querySelector("#stratagem-search");
@@ -73,6 +85,7 @@ let freeDisplaySequence = [];
 let freeResultIndex = null;
 let randomSequence = [];
 let randomProgress = 0;
+const recentlyCompletedRandomStratagems = [];
 let touchControlMode = "swipe";
 let touchStart = null;
 let inputError = "";
@@ -95,8 +108,8 @@ function createDirectionIcon(direction) {
   return icon;
 }
 
-function renderSequence(sequence, entered, errorIndex = null) {
-  const existingArrows = Array.from(sequenceElement.children);
+function renderSequence(sequence, entered, errorIndex = null, targetElement = sequenceElement) {
+  const existingArrows = Array.from(targetElement.children);
   let sharedPrefixLength = 0;
   while (sharedPrefixLength < existingArrows.length
     && sharedPrefixLength < sequence.length
@@ -115,16 +128,27 @@ function renderSequence(sequence, entered, errorIndex = null) {
     arrow.dataset.direction = direction;
     arrow.setAttribute("aria-label", direction);
     arrow.append(createDirectionIcon(direction));
-    sequenceElement.append(arrow);
+    targetElement.append(arrow);
   }
 
-  Array.from(sequenceElement.children).forEach((arrow, index) => {
+  Array.from(targetElement.children).forEach((arrow, index) => {
     arrow.classList.toggle("entered", index < entered);
     arrow.classList.toggle("mistake", index === errorIndex);
   });
 }
 
 function renderStratagemDetails(current, entered, hint, errorIndex = null) {
+  if (current.imagePath) {
+    stratagemImageElement.hidden = false;
+    stratagemImageElement.alt = current.name;
+    stratagemImageElement.onerror = () =>
+      console.error("Не удалось загрузить изображение стратагемы.", stratagemImageElement.src);
+    stratagemImageElement.src = current.imagePath;
+  } else {
+    stratagemImageElement.hidden = true;
+    stratagemImageElement.removeAttribute("src");
+  }
+
   nameElement.textContent = current.name;
   categoryElement.textContent = current.sectionName;
   renderSequence(current.sequence, entered, errorIndex);
@@ -139,6 +163,11 @@ function renderStratagemDetails(current, entered, hint, errorIndex = null) {
 }
 
 function renderStratagem() {
+  document.body.classList.toggle("free-mode", mode === "free");
+  freeResultElement.hidden = true;
+  stratagemImageElement.hidden = true;
+  stratagemImageElement.removeAttribute("src");
+
   if (mode === "random-combo") {
     const hint = inputError || "Введите показанную последовательность";
     renderStratagemDetails({
@@ -150,26 +179,33 @@ function renderStratagem() {
   }
 
   if (mode === "free") {
-    if (freeResultIndex === null) {
-      categoryElement.textContent = "";
-      nameElement.textContent = "";
-      if (freeErrorDirection) {
-        renderSequence([freeErrorDirection], 0, 0);
-      } else {
-        renderSequence(freeDisplaySequence, freeDisplaySequence.length, errorArrowIndex);
-      }
-      hintElement.textContent = inputError || (freeDisplaySequence.length ? "Продолжайте вводить комбинацию" : "");
-      hintElement.classList.toggle("error-message", Boolean(inputError));
-      return;
+    if (freeResultIndex !== null) {
+      const current = flatStratagems[freeResultIndex];
+      freeResultElement.hidden = false;
+      freeResultImageElement.alt = "";
+      freeResultImageElement.onerror = () =>
+        console.error("Не удалось загрузить изображение стратагемы.", freeResultImageElement.src);
+      freeResultImageElement.src = current.imagePath;
+      freeResultNameElement.textContent = current.name;
+      renderSequence(current.sequence, 0, null, freeResultSequenceElement);
     }
 
-    const current = flatStratagems[freeResultIndex];
-    renderStratagemDetails(
-      { ...current, sequence: freeDisplaySequence },
-      freeDisplaySequence.length,
-      inputError || "Комбинация найдена!",
-      errorArrowIndex
-    );
+    categoryElement.textContent = "";
+    nameElement.textContent = "";
+    if (freeErrorDirection) {
+      renderSequence([freeErrorDirection], 0, 0);
+    } else {
+      renderSequence(freeDisplaySequence, freeDisplaySequence.length, errorArrowIndex);
+    }
+    hintElement.textContent = inputError
+      || (inputSuccess
+        ? "Комбинация распознана!"
+        : freeDisplaySequence.length
+          ? "Продолжайте вводить комбинацию"
+          : freeResultIndex !== null
+            ? "Наберите следующую комбинацию"
+            : "");
+    hintElement.classList.toggle("error-message", Boolean(inputError));
     return;
   }
 
@@ -317,6 +353,15 @@ function renderMenu() {
       button.type = "button";
       button.className = "stratagem-option";
       button.setAttribute("aria-current", hasSelectedStratagem && index === selectedIndex ? "true" : "false");
+      const image = document.createElement("img");
+      image.className = "stratagem-option-image";
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      image.loading = "lazy";
+      image.onerror = () =>
+        console.error("Не удалось загрузить изображение стратагемы.", image.src);
+      image.src = flatStratagems[index].imagePath;
+      button.append(image);
       const name = document.createElement("span");
       name.className = "option-name";
       name.textContent = stratagem.name;
@@ -380,14 +425,11 @@ function closeMenu() {
   if (document.activeElement === searchInput) searchInput.blur();
 }
 
-function selectRandomStratagem(avoidCurrent) {
-  let candidates = flatStratagems
+function selectRandomStratagem() {
+  const candidates = flatStratagems
     .map((stratagem, index) => ({ stratagem, index }))
-    .filter(item => item.stratagem.sequence.length > 0);
-
-  if (avoidCurrent && candidates.length > 1) {
-    candidates = candidates.filter(item => item.index !== selectedIndex);
-  }
+    .filter(item => item.stratagem.sequence.length > 0
+      && !recentlyCompletedRandomStratagems.includes(item.index));
   selectedIndex = candidates[Math.floor(Math.random() * candidates.length)].index;
   progress = 0;
 }
@@ -405,7 +447,7 @@ function setMode(nextMode) {
   freeDisplaySequence = [];
   freeResultIndex = null;
   clearInputError();
-  if (mode === "random") selectRandomStratagem(false);
+  if (mode === "random") selectRandomStratagem();
   if (mode === "random-combo") generateRandomSequence();
   renderModes();
   renderStratagem();
@@ -422,11 +464,14 @@ function inputFreeDirection(direction) {
     .filter(item => item.stratagem.sequence.length >= freeInput.length
       && freeInput.every((input, index) => item.stratagem.sequence[index] === input));
 
-  const unmatched = candidates.length === 0;
-  if (unmatched) {
+  if (candidates.length === 0 && freeInput.length < 4) {
+    renderStratagem();
+    return;
+  }
+
+  if (candidates.length === 0) {
     freeInput = [];
     freeDisplaySequence = [];
-    freeResultIndex = null;
     freeErrorDirection = direction;
     flashInputError("Ошибка: комбинация не распознана");
     return;
@@ -436,6 +481,10 @@ function inputFreeDirection(direction) {
   if (match) {
     selectedIndex = match.index;
     freeResultIndex = match.index;
+    freeInput = [];
+    freeDisplaySequence = [];
+    freeErrorDirection = null;
+    errorArrowIndex = null;
     renderMenu();
     flashInputSuccess();
   }
@@ -463,11 +512,6 @@ function inputDirection(direction) {
   }
 
   if (mode === "free") {
-    if (freeResultIndex !== null) {
-      freeInput = [];
-      freeResultIndex = null;
-      renderMenu();
-    }
     inputFreeDirection(direction);
     return;
   }
@@ -479,7 +523,11 @@ function inputDirection(direction) {
     clearInputError();
     progress += 1;
     if (mode === "random" && progress === current.sequence.length) {
-      selectRandomStratagem(true);
+      recentlyCompletedRandomStratagems.push(selectedIndex);
+      if (recentlyCompletedRandomStratagems.length > RANDOM_STRATAGEM_COOLDOWN) {
+        recentlyCompletedRandomStratagems.shift();
+      }
+      selectRandomStratagem();
       flashInputSuccess();
     } else if (mode === "single" && progress === current.sequence.length) {
       progress = 0;

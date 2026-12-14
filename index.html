@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#0E0E10">
   <title>Stratagem Hero</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="skull.css">
   <script src="data.js" defer></script>
+  <script src="stratagem-images.js" defer></script>
   <script src="click-sounds.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -44,9 +46,21 @@
   <button class="backdrop" id="backdrop" type="button" aria-label="Закрыть меню" tabindex="-1"></button>
 
   <main class="main-content">
+    <section class="free-result" id="free-result" aria-live="polite" hidden>
+      <img class="free-result-image" id="free-result-image" alt="" aria-hidden="true">
+      <div class="free-result-content">
+        <h2 class="free-result-name" id="free-result-name"></h2>
+        <div class="sequence free-result-sequence" id="free-result-sequence" aria-label="Последняя найденная комбинация"></div>
+      </div>
+    </section>
     <section class="trainer" aria-live="polite">
-      <p class="category-label" id="category-label"></p>
-      <h1 id="stratagem-name"></h1>
+      <div class="trainer-heading">
+        <img class="trainer-image" id="stratagem-image" alt="" hidden>
+        <div class="trainer-content">
+          <p class="category-label" id="category-label"></p>
+          <h1 id="stratagem-name"></h1>
+        </div>
+      </div>
       <div class="sequence" id="sequence" aria-label="Комбинация"></div>
       <p class="hint" id="hint">Вводите комбинацию клавишами WASD или стрелками</p>
     </section>
